@@ -1,0 +1,117 @@
+# -*- encoding: utf-8 -*-
+# Describe:
+import textwrap
+
+import requests
+from bs4 import BeautifulSoup
+
+# headers = {
+#     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+#     # 'Referer': 'https://www.swtrw.com/',
+# }
+headers = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)",
+}
+
+
+def get_soup(url):
+    # url = f'https://www.astkp.com/180_180954/'
+
+    responses = requests.get(url, headers=headers, timeout=10)
+    # print("responses.text", responses.text)
+    soup = BeautifulSoup(responses.text, "lxml")
+    # print("soup", soup)
+    return soup
+
+def get_menu(url):
+    # url = f'https://www.astkp.com/180_180954/'
+
+    soup = get_soup(url)
+
+    # # 查找第一个a标签
+    # a_tag = soup.find("a")
+    # print("第一个a标签文本：", a_tag.get_text())
+    # print("链接地址：", a_tag.get("href"))
+
+    menu_dict = {}
+    keys_list = []
+    values_list = []
+
+    # 查找所有a标签
+    all_chapter = soup.find_all("dd")
+    for item in all_chapter:
+        # print('item', item)
+        for article in item.find_all("a"):
+            # print('article', article)
+            text = article.get_text(strip=True)
+            # print('text', text)
+            # https:
+            prefix = ''
+            link = prefix + article.get("href")
+            # print('link', link[2:])
+            if text:
+                # print(text, link[2:])
+                keys_list.append(text)
+                values_list.append(link)
+
+                for k, v in zip(keys_list, values_list):
+                    menu_dict[k] = v
+
+    # print('menu_dict', menu_dict)
+    return values_list[8:]
+
+def get_content(art, final_content=''):
+    # num = 25
+
+    soup = get_soup(art)
+    # print(soup)
+    title = soup.find("h1").text
+    # print('title', title)
+
+    content = soup.find("div", id='content').get_text(strip=True)
+    # print('content', content)
+
+    final_content += content
+
+    # 查找下一页
+    next_a = soup.find("a", string="下一页")
+    if next_a:
+        # https:
+        prefix = ''
+        next_href = prefix + next_a.get("href")
+        # 拼接成完整url，自动处理 // 协议相对链接
+        # print("下一页完整链接：", next_href)
+        final_content = get_content(next_href, final_content)
+        return final_content
+    else:
+        # print("已经是最后一页，无下一页")
+        return title, final_content
+
+
+
+if __name__ == '__main__':
+    url = 'https://www.ftmhidp.com/txt/80126'
+    num = 901
+    menu = get_menu(url)
+    # print('menu', menu)
+    # print('menu', menu[num])
+    title, content = get_content(menu[num])
+    print(title)
+    res = textwrap.fill(
+        content,
+        width=30,
+        replace_whitespace=False,  # 不删除原本已有的换行
+        drop_whitespace=False
+    )
+    print(res)
+
+
+
+# -----------------------------------------------
+# api_url = "这里填F12抓到的json接口地址"
+# resp = requests.get(api_url, headers=headers)
+# # 直接转成python字典
+# data = resp.json()
+# print(data)
+
+
